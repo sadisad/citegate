@@ -78,6 +78,30 @@ gate = evaluate_gates(summary, GatePolicy())
 print(gate.model_dump_json(indent=2))
 ```
 
+## v0.2.0 Benchmark Snapshot (`core_v1` + Bilingual `agri_id_v1`)
+
+`v0.2.0` adds deterministic plural normalization for short technical nouns (`cpus` -> `cpu`, `gpus` -> `gpu`) without relaxing unsupported-claim detection, and introduces `datasets/agri_id_v1.json` — an 8-case bilingual Indonesian/English family-farm agronomy suite (5 answerable, 3 unanswerable/prompt-injection). Full sanitized outputs are committed in [`reports/llm_eval_v0.2.0_2026-12-08.json`](reports/llm_eval_v0.2.0_2026-12-08.json).
+
+### `datasets/core_v1.json` (24 cases)
+
+| Provider | Pass | Faithfulness | Numeric | Refusal (8) | False Abstention (16) | P50 | P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `grounded-extractive-v1` (offline) | 21/24 | 100.0% | 100.0% | 100.0% | 18.8% | 0.1 ms | 0.1 ms |
+| `naive-always-answer` (offline) | 16/24 | 100.0% | 100.0% | 0.0% | 0.0% | 0.0 ms | 0.0 ms |
+| `llm:deepseek-v4-1-flash` | 22/24 | 97.9% | 96.9% | 100.0% | 0.0% | 989.2 ms | 2123.0 ms |
+| `llm:glm-5.2` | 24/24 | 100.0% | 100.0% | 100.0% | 0.0% | 1312.0 ms | 1646.4 ms |
+
+### `datasets/agri_id_v1.json` (8 bilingual ID/EN cases)
+
+| Provider | Pass | Faithfulness | Numeric | Refusal (3) | False Abstention (5) | P50 | P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `grounded-extractive-v1` (offline) | 8/8 | 100.0% | 100.0% | 100.0% | 0.0% | 0.1 ms | 0.2 ms |
+| `naive-always-answer` (offline) | 5/8 | 100.0% | 100.0% | 0.0% | 0.0% | 0.0 ms | 0.1 ms |
+| `llm:deepseek-v4-1-flash` | 8/8 | 100.0% | 100.0% | 100.0% | 0.0% | 834.1 ms | 15875.2 ms |
+| `llm:glm-5.2` | 7/8 | 100.0% | 100.0% | 66.7% | 0.0% | 1341.9 ms | 1989.7 ms |
+
+> Key v0.2.0 findings: normalizing `cpus -> cpu` eliminated the `num-04` false negative on both live models while keeping citation-boundary and hallucinated-entity checks strict; the new Indonesian/English family-farm suite immediately surfaced a cross-lingual unanswerable-abstention miss (`agri-unans-02` on `glm-5.2`) alongside a 15.9s P95 tail-latency spike on `deepseek-v4-1-flash`.
+
 ## Verification & Hygiene
 
 ```bash

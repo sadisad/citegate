@@ -63,10 +63,45 @@ def extract_citations(text: str) -> list[str]:
     return ordered
 
 
+_NON_PLURAL_US: frozenset[str] = frozenset(
+    {
+        "bonus",
+        "campus",
+        "census",
+        "corpus",
+        "focus",
+        "genus",
+        "minus",
+        "nexus",
+        "plus",
+        "radius",
+        "status",
+        "thus",
+        "virus",
+    }
+)
+
+
+def _normalize_token(token: str) -> str:
+    """Fold regular English plurals (including short nouns like cpus -> cpu) deterministically."""
+    if (
+        len(token) >= 4
+        and token.endswith("s")
+        and not token.endswith(("ss", "is"))
+        and token not in _NON_PLURAL_US
+    ):
+        return token[:-1]
+    return token
+
+
 def content_tokens(text: str) -> set[str]:
     """Extract normalized non-stopword alphanumeric tokens."""
     cleaned = _CITATION_PATTERN.sub(" ", text).lower()
-    return {tok for tok in _WORD_PATTERN.findall(cleaned) if len(tok) > 1 and tok not in _STOPWORDS}
+    return {
+        _normalize_token(tok)
+        for tok in _WORD_PATTERN.findall(cleaned)
+        if len(tok) > 1 and tok not in _STOPWORDS
+    }
 
 
 def extract_numbers(text: str) -> set[str]:

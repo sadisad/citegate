@@ -198,3 +198,53 @@ def test_cli_eval_compare_and_gate_exit_codes(
 
     assert main(["gate", str(DATASET_PATH), "--provider", "grounded"]) == 0
     assert main(["gate", str(DATASET_PATH), "--provider", "naive"]) == 2
+
+
+def test_verify_claim_plural_abbreviation_normalizer_preserves_strictness() -> None:
+    chunks = {
+        "res-1": DocumentChunk(
+            chunk_id="res-1",
+            title="Container limits",
+            text="Memory limit: 1536M, cpus: 2.0, max upload 5MB.",
+        ),
+        "hop-2a": DocumentChunk(
+            chunk_id="hop-2a",
+            title="Model pinning",
+            text="Model pinning enforces exact revision SHA and HF_HUB_OFFLINE=1.",
+        ),
+        "hop-2b": DocumentChunk(
+            chunk_id="hop-2b",
+            title="Runtime sandbox",
+            text="Runtime sandbox uses read-only rootfs, dropped capabilities, and UID 10001.",
+        ),
+    }
+
+    # Short singular/plural technical noun (CPU vs cpus) should now pass cleanly.
+    ok_cpu = verify_claim("CPU: 2.0. [res-1]", chunks, fallback_cited_ids=[])
+    assert ok_cpu.grounded is True
+    assert ok_cpu.findings == []
+
+    # Hallucinated entity with matching number must STILL fail unsupported_claim.
+    bad_ram = verify_claim("RAM: 2.0. [res-1]", chunks, fallback_cited_ids=[])
+    assert bad_ram.grounded is False
+    assert "unsupported_claim" in bad_ram.findings
+
+    # Genuine citation-boundary misattribution (hop-2a attached to hop-2b claim) must STILL fail.
+    bad_hop = verify_claim("[hop-2a] Sandbox isolates runtime.", chunks, fallback_cited_ids=[])
+    assert bad_hop.grounded is False
+    assert "unsupported_claim" in bad_hop.findings
+
+
+def test_bilingual_agri_dataset_loads_and_refuses_unanswerable() -> None:
+    agri_path = Path(__file__).resolve().parent.parent / "datasets" / "agri_id_v1.json"
+    dataset, digest = load_dataset(agri_path)
+    assert len(dataset.cases) == 8
+    assert len(digest) == 64
+    assert sum(1 for c in dataset.cases if c.answerable) == 5
+    assert sum(1 for c in dataset.cases if not c.answerable) == 3
+
+    grounded = run_benchmark(dataset, digest, GroundedExtractiveProvider())
+    naive = run_benchmark(dataset, digest, NaiveAlwaysAnswerProvider())
+    assert grounded.unanswerable_refusal_rate == 1.0
+    assert grounded.numeric_fidelity == 1.0
+    assert naive.unanswerable_refusal_rate == 0.0
