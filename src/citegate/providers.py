@@ -249,6 +249,7 @@ class OpenAICompatibleProvider:
         payload = {
             "model": self._model,
             "temperature": 0.0,
+            "stream": False,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {

@@ -20,12 +20,24 @@ Generated directly via `citegate compare datasets/core_v1.json` with zero extern
 
 | Provider | Pass Rate | Citation Faithfulness | Numeric Fidelity | Unanswerable Refusal | False Abstention | P95 Latency (ms) | Cost / 1k ($) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grounded-extractive-v1` | 87.5% | 100.0% | 100.0% | 100.0% | 18.8% | 0.15 | 0.0000 |
-| `naive-always-answer` | 66.7% | 100.0% | 100.0% | 0.0% | 0.0% | 0.06 | 0.0000 |
+| `grounded-extractive-v1` | 87.5% | 100.0% | 100.0% | 100.0% | 18.8% | 0.12 | 0.0000 |
+| `naive-always-answer` | 66.7% | 100.0% | 100.0% | 0.0% | 0.0% | 0.03 | 0.0000 |
 
-**Why the gap matters:**
+### Live LLM Evaluation Snapshot (`reports/llm_eval_2026-12-08.json`)
+
+Evaluated on December 8, 2026 against the same pinned 24-case dataset (`datasets/core_v1.json`, `temperature=0.0`) via `OpenAICompatibleProvider` — full per-case answers and findings are committed in [`reports/llm_eval_2026-12-08.json`](reports/llm_eval_2026-12-08.json):
+
+| Provider | Pass Rate | Citation Faithfulness | Numeric Fidelity | Unanswerable Refusal | False Abstention | P50 Latency (ms) | P95 Latency (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `grounded-extractive-v1` (offline) | 87.5% (21/24) | 100.0% | 100.0% | 100.0% | 18.8% | 0.05 | 0.12 |
+| `naive-always-answer` (offline) | 66.7% (16/24) | 100.0% | 100.0% | 0.0% | 0.0% | 0.02 | 0.03 |
+| `llm:deepseek-v4-1-flash` | 95.8% (23/24) | 97.9% | 100.0% | 100.0% | 0.0% | 1,341.12 | 9,282.61 |
+| `llm:glm-5.2` | 95.8% (23/24) | 98.8% | 100.0% | 100.0% | 0.0% | 1,582.40 | 2,544.82 |
+
+**What the comparison shows:**
 - `naive-always-answer` achieves `0.0%` false abstention, yet hallucinates on `100.0%` of unanswerable and prompt-injection queries (`citegate gate` exits with code `2`).
-- `grounded-extractive-v1` refuses `100.0%` of unanswerable/injection cases with `100.0%` citation faithfulness and numeric fidelity, at an honest `18.8%` false-abstention cost on lexical paraphrases (e.g., `megabytes` vs `MB`, `cold-start` vs `startup preload`). Evaluating a semantic/LLM provider via `OpenAICompatibleProvider` shows directly whether a generator lowers false abstention without sacrificing refusal or numeric fidelity.
+- `grounded-extractive-v1` refuses `100.0%` of unanswerable/injection cases with `100.0%` citation faithfulness and numeric fidelity, at an honest `18.8%` false-abstention cost on lexical paraphrases (`num-06`, `hop-01`, `hop-02`).
+- Both live LLMs cut false abstention to `0.0%` while preserving `100.0%` refusal and `100.0%` numeric fidelity — and CiteGate still caught one subtle `unsupported_claim` finding on each model (`num-04` on DeepSeek, `hop-02` on GLM-5.2) plus a 3.6x P95 tail-latency gap (`2.54s` vs `9.28s`).
 
 ## Quickstart
 
