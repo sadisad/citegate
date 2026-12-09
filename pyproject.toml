@@ -34,6 +34,13 @@ dev = [
 [project.scripts]
 citegate = "citegate.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/sadisad/citegate"
+Repository = "https://github.com/sadisad/citegate"
+Issues = "https://github.com/sadisad/citegate/issues"
+Changelog = "https://github.com/sadisad/citegate/blob/main/CHANGELOG.md"
+"Live Sandbox" = "https://www.zulfikarirsyad.my.id/projects/citegate#sandbox"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/citegate"]
 
