@@ -2,6 +2,12 @@
 
 All notable changes to CiteGate are documented in this file.
 
+## [0.5.2] - 2026-12-09
+
+### Added
+- CLI `-V` / `--version` flag (`citegate --version` prints `citegate 0.5.2` and exits `0`).
+- Automated PyPI Trusted Publishing (OIDC) release verification for `citegate-eval`.
+
 ## [0.5.1] - 2026-12-09
 
 ### Fixed
