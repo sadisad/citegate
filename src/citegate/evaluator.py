@@ -172,3 +172,60 @@ def render_comparison_markdown(summaries: list[BenchmarkSummary]) -> str:
             f"| {s.false_abstention_rate:.1%} | {s.p95_latency_ms:.2f} | {s.cost_usd_per_1k:.4f} |"
         )
     return "\n".join(lines)
+
+
+def _format_gate_value(metric: str, value: float) -> str:
+    if metric == "p95_latency_ms":
+        return f"{value:.2f} ms"
+    if metric == "cost_usd_per_1k":
+        return f"${value:.4f}"
+    return f"{value:.1%}"
+
+
+def render_gate_markdown(
+    summary: BenchmarkSummary,
+    report: GateReport,
+    *,
+    max_failures: int = 8,
+) -> str:
+    """Render a PR-ready Markdown CI gate summary with per-check status and failing cases."""
+    verdict = "PASS" if report.passed else "FAIL"
+    passed_cases = sum(1 for item in summary.cases if item.passed)
+    lines = [
+        f"## CiteGate Release Gate — **{verdict}**",
+        "",
+        f"- **Provider:** `{summary.provider_name}`",
+        f"- **Dataset:** `{summary.dataset_name}` (`{summary.dataset_sha256[:12]}`)",
+        (
+            f"- **Cases:** {passed_cases}/{summary.total_cases} passed "
+            f"({summary.case_pass_rate:.1%}) · {summary.answered_count} answered · "
+            f"{summary.abstained_count} abstained"
+        ),
+        "",
+        "| Gate Check | Observed | Threshold | Status |",
+        "| --- | ---: | ---: | :---: |",
+    ]
+    for check in report.checks:
+        status = "PASS" if check.passed else "**FAIL**"
+        lines.append(
+            f"| `{check.metric}` | {_format_gate_value(check.metric, check.observed)} "
+            f"| `{check.threshold}` | {status} |"
+        )
+
+    failures = [item for item in summary.cases if not item.passed]
+    if failures:
+        lines.extend(["", f"### Failing Cases ({len(failures)})", ""])
+        lines.append("| Case ID | Category | Decision | Findings |")
+        lines.append("| --- | --- | --- | --- |")
+        for case in failures[:max_failures]:
+            findings_str = ", ".join(f"`{f}`" for f in case.findings) or "`failed`"
+            lines.append(
+                f"| `{case.case_id}` | `{case.category}` | `{case.decision.value}` "
+                f"| {findings_str} |"
+            )
+        remaining = len(failures) - max_failures
+        if remaining > 0:
+            lines.append("")
+            lines.append(f"_… and {remaining} more failing case(s)._")
+
+    return "\n".join(lines)
