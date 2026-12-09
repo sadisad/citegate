@@ -7,6 +7,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from citegate import __version__
 from citegate.evaluator import (
     evaluate_gates,
     load_dataset,
@@ -40,6 +41,12 @@ def _build_provider(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="citegate")
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     eval_cmd = subparsers.add_parser("eval", help="Evaluate a provider on a pinned JSON dataset")
