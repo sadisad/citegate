@@ -9,6 +9,7 @@ All notable changes to CiteGate are documented in this file.
 
 ### Added
 - Re-verified live LLM evaluation artifact (`reports/llm_eval_v0.5.1_2026-12-09.json`) covering both `core_v1` (24 cases) and Indonesian agronomy `agri_id_v1` (8 cases) under `v0.5.1` guards.
+- Published to PyPI under distribution name `citegate-eval` (`pip install citegate-eval`; CLI command and Python import remain `citegate`).
 
 ## [0.5.0] - 2026-12-09
 
