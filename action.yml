@@ -1,0 +1,121 @@
+name: "CiteGate RAG Release Gate"
+description: "Deterministic citation faithfulness, EN/ID numeric fidelity, negation-flip, and selective abstention CI gate for RAG & LLM traces."
+author: "Irsyad Dzulfikar"
+
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  dataset:
+    description: "Path to the CiteGate evaluation dataset JSON file."
+    required: true
+  trace:
+    description: "Optional path to a JSONL trace file (CiteGate or raw OpenAI Chat Completions format)."
+    required: false
+    default: ""
+  provider:
+    description: "Built-in offline provider when trace is omitted (grounded or naive)."
+    required: false
+    default: "grounded"
+  provider-name:
+    description: "Optional display label for --trace replay reports."
+    required: false
+    default: ""
+  min-faithfulness:
+    description: "Minimum required citation faithfulness (0.0 to 1.0)."
+    required: false
+    default: "0.90"
+  min-numeric-fidelity:
+    description: "Minimum required numeric fidelity (0.0 to 1.0)."
+    required: false
+    default: "0.95"
+  min-refusal-rate:
+    description: "Minimum required unanswerable refusal rate (0.0 to 1.0)."
+    required: false
+    default: "0.90"
+  max-false-abstention:
+    description: "Maximum allowed false abstention rate on answerable cases (0.0 to 1.0)."
+    required: false
+    default: "0.20"
+  max-p95-ms:
+    description: "Maximum allowed P95 latency in milliseconds."
+    required: false
+    default: "1500"
+  max-cost-per-1k:
+    description: "Maximum allowed cost per 1,000 queries in USD."
+    required: false
+    default: "5.0"
+  python-version:
+    description: "Python version to install CiteGate on."
+    required: false
+    default: "3.12"
+  write-step-summary:
+    description: "Append Markdown gate report to GITHUB_STEP_SUMMARY ('true' or 'false')."
+    required: false
+    default: "true"
+
+outputs:
+  summary-path:
+    description: "Path to the generated Markdown gate summary file."
+    value: ${{ steps.run-gate.outputs.summary-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install CiteGate from action repository
+      shell: bash
+      run: python -m pip install --no-cache-dir "${{ github.action_path }}"
+
+    - name: Run CiteGate release gate
+      id: run-gate
+      shell: bash
+      env:
+        CG_DATASET: ${{ inputs.dataset }}
+        CG_TRACE: ${{ inputs.trace }}
+        CG_PROVIDER: ${{ inputs.provider }}
+        CG_PROVIDER_NAME: ${{ inputs.provider-name }}
+        CG_MIN_FAITHFULNESS: ${{ inputs.min-faithfulness }}
+        CG_MIN_NUMERIC_FIDELITY: ${{ inputs.min-numeric-fidelity }}
+        CG_MIN_REFUSAL_RATE: ${{ inputs.min-refusal-rate }}
+        CG_MAX_FALSE_ABSTENTION: ${{ inputs.max-false-abstention }}
+        CG_MAX_P95_MS: ${{ inputs.max-p95-ms }}
+        CG_MAX_COST_PER_1K: ${{ inputs.max-cost-per-1k }}
+        CG_WRITE_SUMMARY: ${{ inputs.write-step-summary }}
+      run: |
+        SUMMARY_FILE="${RUNNER_TEMP}/citegate-summary.md"
+        args=(
+          gate "$CG_DATASET"
+          --format markdown
+          --summary-out "$SUMMARY_FILE"
+          --min-faithfulness "$CG_MIN_FAITHFULNESS"
+          --min-numeric-fidelity "$CG_MIN_NUMERIC_FIDELITY"
+          --min-refusal-rate "$CG_MIN_REFUSAL_RATE"
+          --max-false-abstention "$CG_MAX_FALSE_ABSTENTION"
+          --max-p95-ms "$CG_MAX_P95_MS"
+          --max-cost-per-1k "$CG_MAX_COST_PER_1K"
+        )
+        if [ -n "$CG_TRACE" ]; then
+          args+=(--trace "$CG_TRACE")
+          if [ -n "$CG_PROVIDER_NAME" ]; then
+            args+=(--provider-name "$CG_PROVIDER_NAME")
+          fi
+        else
+          args+=(--provider "$CG_PROVIDER")
+        fi
+
+        set +e
+        citegate "${args[@]}"
+        rc=$?
+        set -e
+
+        echo "summary-path=${SUMMARY_FILE}" >> "$GITHUB_OUTPUT"
+        if [ "$CG_WRITE_SUMMARY" = "true" ] && [ -f "$SUMMARY_FILE" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$SUMMARY_FILE" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$rc"
