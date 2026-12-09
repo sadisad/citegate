@@ -2,6 +2,11 @@
 
 All notable changes to CiteGate are documented in this file.
 
+## [0.5.3] - 2026-12-09
+
+### Changed
+- Composite GitHub Action (`action.yml`) now provisions CiteGate via `astral-sh/setup-uv@v5` with dependency caching and an isolated `${RUNNER_TEMP}/citegate-venv`, reducing CI startup overhead and avoiding global runner Python pollution.
+
 ## [0.5.2] - 2026-12-09
 
 ### Added

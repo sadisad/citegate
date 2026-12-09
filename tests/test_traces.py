@@ -22,8 +22,8 @@ AGRI_DATASET = ROOT / "datasets" / "agri_id_v1.json"
 SAMPLE_TRACES = ROOT / "examples" / "agri_id_v1_traces.jsonl"
 
 
-def test_version_is_v0_5_2() -> None:
-    assert __version__ == "0.5.2"
+def test_version_is_v0_5_3() -> None:
+    assert __version__ == "0.5.3"
 
 
 def test_cli_version_flag_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:

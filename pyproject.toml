@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "citegate-eval"
-version = "0.5.2"
+version = "0.5.3"
 description = "Deterministic, failure-first evaluation harness for RAG & LLM systems: citation faithfulness, numeric fidelity, selective abstention, and CI release gates."
 readme = "README.md"
 license = { text = "Apache-2.0" }

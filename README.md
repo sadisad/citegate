@@ -86,13 +86,13 @@ uv run citegate gate datasets/agri_id_v1.json \
   --summary-out gate-summary.md
 ```
 
-## Use as a GitHub Action (`v0.5.2`)
+## Use as a GitHub Action (`v0.5.3`)
 
 Drop CiteGate directly into any pull-request workflow without installing dependencies manually — it replays your JSONL traces, enforces quality/latency/cost thresholds (`exit 2` on failure), and appends a Markdown report to `$GITHUB_STEP_SUMMARY`:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: sadisad/citegate@v0.5.2
+- uses: sadisad/citegate@v0.5.3
   with:
     dataset: datasets/agri_id_v1.json
     trace: examples/agri_id_v1_traces.jsonl
