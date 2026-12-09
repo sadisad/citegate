@@ -2,6 +2,12 @@
 
 All notable changes to CiteGate are documented in this file.
 
+## [0.5.0] - 2026-12-09
+
+### Added
+- Composite GitHub Action (`action.yml`) enabling one-step PR release gates via `uses: sadisad/citegate@v0.5.0` with automatic `$GITHUB_STEP_SUMMARY` Markdown reports and configurable quality/latency/cost thresholds.
+- PyPI OIDC Trusted Publishing workflow (`.github/workflows/publish.yml`) with pre-publish `ruff` + `mypy` + `pytest` + `twine check` validation.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

@@ -62,6 +62,21 @@ uv run citegate gate datasets/agri_id_v1.json \
   --summary-out gate-summary.md
 ```
 
+## Use as a GitHub Action (`v0.5.0`)
+
+Drop CiteGate directly into any pull-request workflow without installing dependencies manually — it replays your JSONL traces, enforces quality/latency/cost thresholds (`exit 2` on failure), and appends a Markdown report to `$GITHUB_STEP_SUMMARY`:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: sadisad/citegate@v0.5.0
+  with:
+    dataset: datasets/agri_id_v1.json
+    trace: examples/agri_id_v1_traces.jsonl
+    provider-name: "rag-candidate"
+    min-faithfulness: "0.95"
+    min-numeric-fidelity: "1.0"
+```
+
 ## Offline Trace Replay & GitHub Actions PR Gates (`v0.3.0`)
 
 Most engineering teams already log RAG / OpenAI responses to JSONL rather than exposing live API keys inside every PR workflow. `v0.3.0` adds:
