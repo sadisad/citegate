@@ -26,6 +26,13 @@ def test_version_is_v0_5_1() -> None:
     assert __version__ == "0.5.1"
 
 
+def test_cli_version_flag_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"citegate {__version__}"
+
+
 def test_load_sample_traces_supports_direct_openai_and_flat_formats() -> None:
     responses = load_trace_jsonl(SAMPLE_TRACES)
     assert len(responses) == 8

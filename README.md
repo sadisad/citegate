@@ -60,7 +60,7 @@ Install directly from PyPI (`pip` or `uv`):
 ```bash
 pip install citegate-eval
 # CLI binary and Python import remain `citegate`
-python -c "import citegate; print(citegate.__version__)"
+citegate --version
 citegate --help
 ```
 
