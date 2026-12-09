@@ -162,6 +162,47 @@ def test_negation_flip_respects_contrast_clauses_without_false_positives() -> No
         )
         is False
     )
+    # Prepositional 'tanpa' tail & purpose 'so ... cannot' clause (regression from live LLM replay)
+    agri_bounds = _chunk(
+        "bounds-policy",
+        "Permintaan di luar batas koordinat Indonesia langsung mengembalikan decision abstained "
+        "dengan alasan out_of_coverage_region tanpa memanggil Open-Meteo, sedangkan elevasi "
+        "di atas 2600 meter mengembalikan alasan extreme_elevation.",
+    )
+    assert (
+        detect_negation_flip(
+            "Luar Indonesia: decision abstained, alasan out_of_coverage_region, "
+            "tanpa panggil Open-Meteo [bounds-policy].",
+            [agri_bounds],
+        )
+        is False
+    )
+    assert (
+        detect_negation_flip(
+            "Luar Indonesia: decision abstained, memanggil Open-Meteo [bounds-policy].",
+            [agri_bounds],
+        )
+        is True
+    )
+    hop_purpose = _chunk(
+        "hop-2a",
+        "Model loading pins a 40-character Hugging Face commit revision with HF_HUB_OFFLINE=1 "
+        "so weights cannot drift across deploys.",
+    )
+    assert (
+        detect_negation_flip(
+            "Hugging Face commit pinned, HF_HUB_OFFLINE=1 set [hop-2a].",
+            [hop_purpose],
+        )
+        is False
+    )
+    assert (
+        detect_negation_flip(
+            "Weights can drift across deploys [hop-2a].",
+            [hop_purpose],
+        )
+        is True
+    )
 
 
 def test_evaluate_case_fails_on_negation_mismatch_even_with_perfect_lexical_overlap() -> None:

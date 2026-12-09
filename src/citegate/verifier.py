@@ -16,7 +16,7 @@ from citegate.schemas import (
 _CITATION_PATTERN = re.compile(r"\[([A-Za-z0-9._-]+)\]")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 _CLAUSE_SPLIT = re.compile(
-    r"[,;:]|\b(?:whereas|while|but|however|sedangkan|namun|tetapi)\b",
+    r"[,;:]|\b(?:whereas|while|but|however|so(?:\s+that)?|sedangkan|namun|tetapi|sehingga|agar)\b|(?=\b(?:without|tanpa)\b)",
     re.IGNORECASE,
 )
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
