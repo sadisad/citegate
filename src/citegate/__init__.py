@@ -2,6 +2,15 @@
 
 from __future__ import annotations
 
-__all__ = ["__version__"]
+from citegate.evaluator import render_gate_markdown
+from citegate.traces import ReplayTraceProvider, TraceLoadError, load_trace_jsonl
 
-__version__ = "0.2.0"
+__all__ = [
+    "ReplayTraceProvider",
+    "TraceLoadError",
+    "__version__",
+    "load_trace_jsonl",
+    "render_gate_markdown",
+]
+
+__version__ = "0.3.0"

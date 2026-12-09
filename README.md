@@ -52,7 +52,21 @@ uv run citegate gate datasets/core_v1.json --provider grounded
 
 # Export full per-case evaluation report as JSON
 uv run citegate eval datasets/core_v1.json --provider grounded --output report.json
+
+# Replay logged RAG / OpenAI JSONL traces offline & emit a PR-ready Markdown gate summary (v0.3.0)
+uv run citegate gate datasets/agri_id_v1.json \
+  --trace examples/agri_id_v1_traces.jsonl \
+  --provider-name "rag-candidate" \
+  --format markdown \
+  --summary-out gate-summary.md
 ```
+
+## Offline Trace Replay & GitHub Actions PR Gates (`v0.3.0`)
+
+Most engineering teams already log RAG / OpenAI responses to JSONL rather than exposing live API keys inside every PR workflow. `v0.3.0` adds:
+
+- **Fail-closed JSONL trace replay (`--trace` / `ReplayTraceProvider`)** accepting direct CiteGate records (`case_id`, `decision`, `answer`/`abstention_reason`), flat text records (`answer`/`content` with `ABSTAIN: <reason>` detection), and raw OpenAI Chat Completions payloads (`response.choices[0].message.content` + `response.usage`). Duplicate IDs, malformed lines, or missing dataset cases fail closed immediately.
+- **PR-ready Markdown gate summaries (`--format markdown`, `--summary-out`)** listing PASS/FAIL verdict, metric thresholds, and top failing cases with exact verifier findings — ready for `$GITHUB_STEP_SUMMARY` or automated PR comments (see [`examples/github-actions-pr-gate.yml`](examples/github-actions-pr-gate.yml)).
 
 ## Evaluating a Live LLM Endpoint
 
