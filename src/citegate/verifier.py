@@ -15,8 +15,64 @@ from citegate.schemas import (
 
 _CITATION_PATTERN = re.compile(r"\[([A-Za-z0-9._-]+)\]")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+_CLAUSE_SPLIT = re.compile(
+    r"[,;:]|\b(?:whereas|while|but|however|sedangkan|namun|tetapi)\b",
+    re.IGNORECASE,
+)
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
-_NUMBER_PATTERN = re.compile(r"(?<![A-Za-z0-9_])(?:\d+(?:,\d{3})*(?:\.\d+)?%?)(?![A-Za-z0-9_])")
+_UNIT_SUFFIXES = "mdpl|usd|idr|mm|cm|km|mg|kg|ml|ms|hr|gb|mb|kb|tb|rp|°c|c|f|m|g|l|s|h|d"
+_NUMBER_PATTERN = re.compile(
+    rf"(?<![A-Za-z0-9_])"
+    rf"(\d+(?:[.,]\d{{3}})*(?:[.,]\d+)?%?)"
+    rf"(?:(?:{_UNIT_SUFFIXES})(?![A-Za-z0-9_])|(?![A-Za-z0-9_]))",
+    re.IGNORECASE,
+)
+_SINGLE_DOT_THOUSANDS = re.compile(r"^[1-9]\d{0,2}\.\d{3}$")
+_MULTI_DOT_THOUSANDS = re.compile(r"^\d{1,3}(?:\.\d{3}){2,}$")
+_COMMA_THOUSANDS = re.compile(r"^\d{1,3}(?:,\d{3})+$")
+
+_NEGATION_TOKENS: frozenset[str] = frozenset(
+    {
+        # English negation & prohibition cues (contractions normalized before matching)
+        "not",
+        "no",
+        "never",
+        "none",
+        "neither",
+        "nor",
+        "without",
+        "cannot",
+        "cant",
+        "dont",
+        "doesnt",
+        "didnt",
+        "isnt",
+        "arent",
+        "wasnt",
+        "werent",
+        "wont",
+        "wouldnt",
+        "shouldnt",
+        "couldnt",
+        "mustnt",
+        "hasnt",
+        "havent",
+        "hadnt",
+        "prohibited",
+        "forbidden",
+        "unsupported",
+        "disabled",
+        # Indonesian negation & prohibition cues
+        "tidak",
+        "tak",
+        "bukan",
+        "belum",
+        "jangan",
+        "tanpa",
+        "dilarang",
+        "mustahil",
+    }
+)
 
 _STOPWORDS: frozenset[str] = frozenset(
     {
@@ -104,10 +160,181 @@ def content_tokens(text: str) -> set[str]:
     }
 
 
+def _normalize_contractions(text: str) -> str:
+    """Fold English apostrophe contractions (e.g., don't -> dont, can't -> cant)."""
+    normalized = text.replace("\u2019", "'").replace("\u2018", "'")
+    return re.sub(r"\b([A-Za-z]+)'(t|nt)\b", r"\1\2", normalized, flags=re.IGNORECASE)
+
+
+def _strip_trailing_decimal_zeros(num: str) -> str:
+    """Normalize decimal zeros (e.g. 0.20 -> 0.2, 100.0 -> 100)."""
+    if "." not in num:
+        return num
+    stripped = num.rstrip("0").rstrip(".")
+    return stripped or "0"
+
+
+def _canonical_number_variants(raw: str) -> tuple[str, set[str]]:
+    """Canonicalize an EN/ID number token and return (primary, accepted_variants).
+
+    Handles:
+    - English thousands & decimals: ``1,500`` -> ``1500``, ``1,234.56`` -> ``1234.56``
+    - Indonesian thousands & decimals: ``1.500.000`` -> ``1500000``, ``1.234,56`` -> ``1234.56``,
+      ``0,75`` -> ``0.75``, ``78,85%`` -> ``78.85%``
+    - Ambiguous single-dot 3-digit group (``1.500``): primary ``1.5``, variants ``{"1.5", "1500"}``
+      so Indonesian ``1.500`` matches ``1500`` while English ``1.500`` still matches ``1.5``.
+    """
+    is_percent = raw.endswith("%")
+    body = raw[:-1] if is_percent else raw
+    suffix = "%" if is_percent else ""
+
+    if "," in body and "." in body:
+        if body.rfind(".") > body.rfind(","):
+            canonical = _strip_trailing_decimal_zeros(body.replace(",", ""))
+        else:
+            canonical = _strip_trailing_decimal_zeros(body.replace(".", "").replace(",", "."))
+        token = f"{canonical}{suffix}"
+        return token, {token}
+
+    if "," in body:
+        if _COMMA_THOUSANDS.match(body):
+            canonical = body.replace(",", "")
+        else:
+            canonical = _strip_trailing_decimal_zeros(body.replace(",", "."))
+        token = f"{canonical}{suffix}"
+        return token, {token}
+
+    if "." in body:
+        if _MULTI_DOT_THOUSANDS.match(body):
+            token = f"{body.replace('.', '')}{suffix}"
+            return token, {token}
+        if _SINGLE_DOT_THOUSANDS.match(body):
+            decimal_form = f"{_strip_trailing_decimal_zeros(body)}{suffix}"
+            thousands_form = f"{body.replace('.', '')}{suffix}"
+            return decimal_form, {decimal_form, thousands_form}
+        token = f"{_strip_trailing_decimal_zeros(body)}{suffix}"
+        return token, {token}
+
+    token = f"{body}{suffix}"
+    return token, {token}
+
+
 def extract_numbers(text: str) -> set[str]:
-    """Extract normalized numeric tokens (preserving % suffixes, stripping thousands commas)."""
+    """Extract canonicalized numeric tokens (handling EN/ID separators and attached SI units)."""
     cleaned = _CITATION_PATTERN.sub(" ", text)
-    return {match.group(0).replace(",", "") for match in _NUMBER_PATTERN.finditer(cleaned)}
+    return {
+        _canonical_number_variants(match.group(1))[0] for match in _NUMBER_PATTERN.finditer(cleaned)
+    }
+
+
+def _extract_number_entries(text: str) -> list[tuple[str, set[str]]]:
+    """Extract (primary, variant_set) tuples for bilingual numeric grounding."""
+    cleaned = _CITATION_PATTERN.sub(" ", text)
+    return [
+        _canonical_number_variants(match.group(1)) for match in _NUMBER_PATTERN.finditer(cleaned)
+    ]
+
+
+def has_negation(text: str) -> bool:
+    """Return True if text contains an explicit English or Indonesian negation cue."""
+    cleaned = _normalize_contractions(_CITATION_PATTERN.sub(" ", text)).lower()
+    tokens = _WORD_PATTERN.findall(cleaned)
+    return any(tok in _NEGATION_TOKENS for tok in tokens)
+
+
+def _topic_tokens(text: str) -> set[str]:
+    """Extract content tokens excluding negation cues so polarity doesn't skew alignment."""
+    cleaned = _normalize_contractions(_CITATION_PATTERN.sub(" ", text)).lower()
+    return {
+        _normalize_token(tok)
+        for tok in _WORD_PATTERN.findall(cleaned)
+        if len(tok) > 1 and tok not in _STOPWORDS and tok not in _NEGATION_TOKENS
+    }
+
+
+def detect_negation_flip(
+    claim: str,
+    cited_chunks: list[DocumentChunk],
+    *,
+    min_topic_overlap: float = 0.45,
+) -> bool:
+    """Detect deterministic polarity flips between a claim and its aligned cited sentence/clause.
+
+    To avoid false positives on multi-clause or contrast sentences ("A is X, whereas B is not Y"),
+    the detector splits both the claim and cited sentences into clauses and checks polarity per
+    aligned clause, flagging a mismatch only when topic alignment is strong (>= min_topic_overlap
+    and >= 2 shared non-negation content tokens) and no equally strong source clause matches the
+    claim clause's polarity.
+    """
+    if not cited_chunks:
+        return False
+
+    source_sentences: list[str] = []
+    source_clauses: list[str] = []
+    for chunk in cited_chunks:
+        for sentence in split_claims(chunk.text):
+            source_sentences.append(sentence)
+            clauses = [seg.strip() for seg in _CLAUSE_SPLIT.split(sentence) if seg.strip()]
+            source_clauses.extend(clauses)
+
+    if not source_sentences:
+        return False
+
+    claim_clauses = [seg.strip() for seg in _CLAUSE_SPLIT.split(claim) if seg.strip()]
+    if not claim_clauses:
+        claim_clauses = [claim]
+
+    for sub_claim in claim_clauses:
+        claim_topic = _topic_tokens(sub_claim)
+        if len(claim_topic) < 2:
+            continue
+        claim_neg = has_negation(sub_claim)
+
+        best_sent_overlap = 0.0
+        best_sent_shared = 0
+        best_sent_neg: bool | None = None
+        for sent in source_sentences:
+            sent_topic = _topic_tokens(sent)
+            shared = len(claim_topic & sent_topic)
+            overlap = shared / len(claim_topic)
+            if overlap > best_sent_overlap or (
+                overlap == best_sent_overlap and shared > best_sent_shared
+            ):
+                best_sent_overlap = overlap
+                best_sent_shared = shared
+                best_sent_neg = has_negation(sent)
+
+        if best_sent_overlap < min_topic_overlap or best_sent_shared < 2:
+            continue
+
+        best_matching_clause_overlap = 0.0
+        best_opposite_clause_overlap = 0.0
+        for clause in source_clauses:
+            clause_topic = _topic_tokens(clause)
+            shared = len(claim_topic & clause_topic)
+            if shared < 2:
+                continue
+            overlap = shared / len(claim_topic)
+            if has_negation(clause) == claim_neg:
+                best_matching_clause_overlap = max(best_matching_clause_overlap, overlap)
+            else:
+                best_opposite_clause_overlap = max(best_opposite_clause_overlap, overlap)
+
+        # If a specific source clause aligns strongly AND matches polarity, no flip.
+        if best_matching_clause_overlap >= min_topic_overlap and (
+            best_matching_clause_overlap >= best_opposite_clause_overlap - 0.05
+        ):
+            continue
+
+        if best_opposite_clause_overlap >= min_topic_overlap and (
+            best_opposite_clause_overlap > best_matching_clause_overlap
+        ):
+            return True
+
+        if best_sent_neg is not None and claim_neg != best_sent_neg:
+            return True
+
+    return False
 
 
 def split_claims(answer: str) -> list[str]:
@@ -145,11 +372,8 @@ def verify_claim(
     if unknown:
         findings.append("hallucinated_citation_id")
 
-    cited_text = " ".join(
-        f"{chunks_by_id[cid].title} {chunks_by_id[cid].text}"
-        for cid in cited_ids
-        if cid in chunks_by_id
-    )
+    cited_chunks = [chunks_by_id[cid] for cid in cited_ids if cid in chunks_by_id]
+    cited_text = " ".join(f"{chunk.title} {chunk.text}" for chunk in cited_chunks)
     claim_tokens = content_tokens(claim)
     source_tokens = content_tokens(cited_text)
 
@@ -158,16 +382,37 @@ def verify_claim(
     else:
         overlap = len(claim_tokens & source_tokens) / len(claim_tokens)
 
-    claim_numbers = extract_numbers(claim)
-    source_numbers = extract_numbers(cited_text)
-    ungrounded_numbers = sorted(claim_numbers - source_numbers)
+    claim_number_entries = _extract_number_entries(claim)
+    source_number_variants: set[str] = set()
+    for _, variants in _extract_number_entries(cited_text):
+        source_number_variants.update(variants)
+    ungrounded_numbers = sorted(
+        {
+            primary
+            for primary, variants in claim_number_entries
+            if not (variants & source_number_variants)
+        }
+    )
     if ungrounded_numbers:
         findings.append("ungrounded_number")
 
     if overlap < min_overlap:
         findings.append("unsupported_claim")
 
-    grounded = valid_citations and overlap >= min_overlap and not ungrounded_numbers
+    negation_flipped = valid_citations and detect_negation_flip(
+        claim,
+        cited_chunks,
+        min_topic_overlap=min_overlap,
+    )
+    if negation_flipped:
+        findings.append("negation_mismatch")
+
+    grounded = (
+        valid_citations
+        and overlap >= min_overlap
+        and not ungrounded_numbers
+        and not negation_flipped
+    )
     return ClaimVerification(
         claim=claim,
         cited_ids=cited_ids,

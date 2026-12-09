@@ -47,7 +47,7 @@ def _sample_case(answerable: bool = True) -> EvalCase:
 def test_extract_citations_and_numbers() -> None:
     text = "Accuracy reached 96.875% on 1,280 images [c1] and 200ms latency [c2] [c1]."
     assert extract_citations(text) == ["c1", "c2"]
-    assert extract_numbers(text) == {"96.875%", "1280"}
+    assert extract_numbers(text) == {"96.875%", "1280", "200"}
 
 
 def test_verify_claim_catches_ungrounded_numbers_and_hallucinated_ids() -> None:
