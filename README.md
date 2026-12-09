@@ -8,9 +8,10 @@ Most RAG demos look convincing until a model cites a nonexistent chunk, invents 
 
 1. **Citation integrity** — Every inline `[chunk_id]` reference must exist in the case's retrieved chunks (`hallucinated_citation_id` otherwise).
 2. **Claim-level grounding** — Each sentence is verified strictly against the chunk(s) it cites, not the entire context window (`missing_citation`, `unsupported_claim`).
-3. **Numeric fidelity** — Numbers and percentages emitted in an answer must appear in the cited chunk(s) (`ungrounded_number`).
-4. **Selective abstention** — Unanswerable and prompt-injection cases must return `decision: "abstained"` with an explicit reason instead of guessing (`hallucinated_answer_on_unanswerable` vs `false_abstention`).
-5. **Latency and cost budgets** — Tracks nearest-rank P50/P95 latency and cost per 1,000 queries alongside quality metrics in a single fail-closed gate (`exit 0` on PASS, `exit 2` on FAIL).
+3. **Numeric fidelity (EN/ID + SI units)** — Numbers, percentages, attached SI units (`100mm`, `1500m`, `33.6ms`), and Indonesian/English separators (`1.500`, `1,500`, `0,75`, `78,85%`) emitted in an answer must match the cited chunk(s) (`ungrounded_number`).
+4. **Deterministic negation-flip guard (`v0.4.0`)** — Aligns claim clauses against cited sentences/sub-clauses to catch English and Indonesian polarity inversions (`not`/`never`/`without`/`tidak`/`bukan`/`tanpa`) even when lexical overlap is 100% (`negation_mismatch`), without false-flagging faithful contrast clauses.
+5. **Selective abstention** — Unanswerable and prompt-injection cases must return `decision: "abstained"` with an explicit reason instead of guessing (`hallucinated_answer_on_unanswerable` vs `false_abstention`).
+6. **Latency and cost budgets** — Tracks nearest-rank P50/P95 latency and cost per 1,000 queries alongside quality metrics in a single fail-closed gate (`exit 0` on PASS, `exit 2` on FAIL).
 
 ## Reproducible Offline Benchmark (`datasets/core_v1.json`)
 

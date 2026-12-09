@@ -22,8 +22,8 @@ AGRI_DATASET = ROOT / "datasets" / "agri_id_v1.json"
 SAMPLE_TRACES = ROOT / "examples" / "agri_id_v1_traces.jsonl"
 
 
-def test_version_is_v0_3_0() -> None:
-    assert __version__ == "0.3.0"
+def test_version_is_v0_4_0() -> None:
+    assert __version__ == "0.4.0"
 
 
 def test_load_sample_traces_supports_direct_openai_and_flat_formats() -> None:
