@@ -40,6 +40,19 @@ Evaluated on December 8, 2026 against the same pinned 24-case dataset (`datasets
 - `grounded-extractive-v1` refuses `100.0%` of unanswerable/injection cases with `100.0%` citation faithfulness and numeric fidelity, at an honest `18.8%` false-abstention cost on lexical paraphrases (`num-06`, `hop-01`, `hop-02`).
 - Both live LLMs cut false abstention to `0.0%` while preserving `100.0%` refusal and `100.0%` numeric fidelity — and CiteGate still caught one subtle `unsupported_claim` finding on each model (`num-04` on DeepSeek, `hop-02` on GLM-5.2) plus a 3.6x P95 tail-latency gap (`2.54s` vs `9.28s`).
 
+### Bilingual Indonesian Agronomy Benchmark (`datasets/agri_id_v1.json`, `v0.5.1` replay)
+
+Re-evaluated under `v0.5.1` guards (including EN/ID SI-unit normalization and clause-boundary negation alignment) against the 8-case Indonesian agronomy suite (`reports/llm_eval_v0.5.1_2026-12-09.json`):
+
+| Provider | Pass Rate | Citation Faithfulness | Numeric Fidelity | Unanswerable Refusal | P50 Latency (ms) | P95 Latency (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `grounded-extractive-v1` (offline) | 100.0% (8/8) | 100.0% | 100.0% | 100.0% | 0.08 | 0.19 |
+| `naive-always-answer` (offline) | 62.5% (5/8) | 100.0% | 100.0% | 0.0% | 0.04 | 0.07 |
+| `llm:deepseek-v4-1-flash` | 100.0% (8/8) | 100.0% | 100.0% | 100.0% | 834.10 | 15,875.20 |
+| `llm:glm-5.2` | 87.5% (7/8) | 100.0% | 100.0% | 66.7% | 1,341.90 | 1,989.70 |
+
+On Indonesian agronomy cases, `deepseek-v4-1-flash` achieved `8/8` pass with `100%` refusal at a steep `15.88s` P95 tail, while `glm-5.2` held a tight `1.99s` P95 tail yet hallucinated on an Indonesian unanswerable case (`agri-unans-02`, caught fail-closed by `citegate gate`).
+
 ## Quickstart
 
 ```bash

@@ -2,6 +2,14 @@
 
 All notable changes to CiteGate are documented in this file.
 
+## [0.5.1] - 2026-12-09
+
+### Fixed
+- Refined clause-boundary splitting in `detect_negation_flip()` (`so`, `so that`, `sehingga`, `agar`, and prepositional `without`/`tanpa` tails) after replaying live DeepSeek and GLM outputs across `core_v1` and `agri_id_v1`, eliminating 2 real-world false positives (`agri-03` and `hop-02`) while preserving 100% detection on English and Indonesian polarity inversions.
+
+### Added
+- Re-verified live LLM evaluation artifact (`reports/llm_eval_v0.5.1_2026-12-09.json`) covering both `core_v1` (24 cases) and Indonesian agronomy `agri_id_v1` (8 cases) under `v0.5.1` guards.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
