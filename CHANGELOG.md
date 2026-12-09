@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to CiteGate are documented in this file.
+
+## [0.4.0] - 2026-12-09
+
+### Added
+- Bilingual English and Indonesian number & attached SI-unit normalization in `extract_numbers()` (`100mm`, `15.65ms`, `1.500` vs `1,500`, `0,75` vs `0.75`).
+- Clause-aware deterministic negation-flip detector (`detect_negation_flip()`, `has_negation()`) flagging `negation_mismatch` on English and Indonesian polarity inversions without LLM-as-a-judge calls.
+- Dedicated guard test suite (`tests/test_v04_guards.py`) with 36 passing tests and 93%+ coverage.
+
+## [0.3.0] - 2026-12-09
+
+### Added
+- Offline JSONL trace replay via `citegate gate --trace <file.jsonl>` supporting logged RAG traces and raw OpenAI Chat Completions JSONL exports.
+- Markdown CI gate summary output (`--format markdown --summary-out`) for GitHub Actions PR comments and job summaries.
+- Bilingual Indonesian agronomy dataset (`datasets/agri_id_v1.json`) and replay example (`examples/agri_id_v1_traces.jsonl`).
+
+## [0.2.0] - 2026-12-08
+
+### Added
+- Selective abstention calibration and threshold sweep metrics across grounded, unanswerable, and conflict cases.
+- Live OpenAI-compatible provider adapter (`citegate.providers`) with latency percentile and token tracking.
+
+## [0.1.0] - 2026-12-08
+
+### Added
+- Initial deterministic RAG evaluation harness: inline `[chunk_id]` citation verification, numeric fidelity checks, selective abstention gate, and CLI (`citegate compare`, `citegate gate`).
