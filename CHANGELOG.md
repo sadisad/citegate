@@ -2,6 +2,13 @@
 
 All notable changes to CiteGate are documented in this file.
 
+## [0.6.0] - 2026-12-16
+
+### Added
+- Clause-aware bilingual (English + Indonesian) antonym and directional contradiction detector (`detect_antonym_contradiction()`, finding `antonym_contradiction`) covering directional (`increase`/`decrease`, `higher`/`lower`, `naik`/`turun`, `meningkat`/`menurun`), permission (`allow`/`deny`, `enable`/`block`, `aktif`/`nonaktif`), obligation (`required`/`optional`, `wajib`/`opsional`), outcome (`pass`/`fail`, `accept`/`reject`, `lulus`/`gagal`), comparison (`above`/`below`, `maximum`/`minimum`), temporal (`before`/`after`, `sebelum`/`setelah` with object-scoped landmark verification), inclusion (`include`/`exclude`), safety (`safe`/`unsafe`, `aman`/`berbahaya`), and state (`valid`/`invalid`, `public`/`private`) axes.
+- Double-inversion immunity (opposite antonym + opposite negation polarity is not flagged), neutral range neutralization (clauses naming both ends of an axis such as "increase or decrease"), and temporal-landmark scoping validated at 0 false positives across all 132 archived live LLM claims in `reports/llm_eval_v0.5.1_2026-12-09.json`.
+- Dedicated test suite `tests/test_v06_antonyms.py`.
+
 ## [0.5.3] - 2026-12-09
 
 ### Changed

@@ -74,6 +74,249 @@ _NEGATION_TOKENS: frozenset[str] = frozenset(
     }
 )
 
+# High-precision bilingual (English + Indonesian) directional and binary antonym axes.
+# Tokens are pre-normalized via _normalize_token rules (regular trailing 's' stripped).
+_ANTONYM_AXES: tuple[tuple[str, frozenset[str], frozenset[str]], ...] = (
+    (
+        "direction",
+        frozenset(
+            {
+                "increase",
+                "increased",
+                "increasing",
+                "rise",
+                "rose",
+                "risen",
+                "rising",
+                "higher",
+                "grow",
+                "grew",
+                "grown",
+                "growing",
+                "growth",
+                "expand",
+                "expanded",
+                "expanding",
+                "gain",
+                "gained",
+                "naik",
+                "meningkat",
+                "peningkatan",
+                "bertambah",
+            }
+        ),
+        frozenset(
+            {
+                "decrease",
+                "decreased",
+                "decreasing",
+                "fall",
+                "fell",
+                "fallen",
+                "falling",
+                "lower",
+                "shrink",
+                "shrank",
+                "shrinking",
+                "drop",
+                "dropped",
+                "dropping",
+                "decline",
+                "declined",
+                "declining",
+                "reduce",
+                "reduced",
+                "reducing",
+                "reduction",
+                "turun",
+                "menurun",
+                "penurunan",
+                "berkurang",
+            }
+        ),
+    ),
+    (
+        "permission",
+        frozenset(
+            {
+                "allow",
+                "allowed",
+                "allowing",
+                "permit",
+                "permitted",
+                "permitting",
+                "enable",
+                "enabled",
+                "enabling",
+                "approve",
+                "approved",
+                "approving",
+                "boleh",
+                "diperbolehkan",
+                "diizinkan",
+                "mengizinkan",
+                "aktif",
+                "diaktifkan",
+            }
+        ),
+        frozenset(
+            {
+                "forbid",
+                "forbidden",
+                "forbidding",
+                "prohibit",
+                "prohibited",
+                "prohibiting",
+                "ban",
+                "banned",
+                "banning",
+                "disable",
+                "disabled",
+                "disabling",
+                "deny",
+                "denied",
+                "denying",
+                "block",
+                "blocked",
+                "blocking",
+                "disallow",
+                "disallowed",
+                "dilarang",
+                "melarang",
+                "dinonaktifkan",
+                "nonaktif",
+            }
+        ),
+    ),
+    (
+        "obligation",
+        frozenset(
+            {"require", "required", "requiring", "mandatory", "compulsory", "wajib", "diwajibkan"}
+        ),
+        frozenset({"optional", "voluntary", "opsional", "sukarela"}),
+    ),
+    (
+        "pass_fail",
+        frozenset(
+            {
+                "pass",
+                "passed",
+                "passing",
+                "succeed",
+                "succeeded",
+                "succeeding",
+                "success",
+                "successful",
+                "lulus",
+                "berhasil",
+            }
+        ),
+        frozenset(
+            {
+                "fail",
+                "failed",
+                "failing",
+                "failure",
+                "gagal",
+            }
+        ),
+    ),
+    (
+        "acceptance",
+        frozenset({"accept", "accepted", "accepting", "diterima"}),
+        frozenset(
+            {
+                "reject",
+                "rejected",
+                "rejecting",
+                "abstain",
+                "abstained",
+                "abstaining",
+                "refuse",
+                "refused",
+                "refusing",
+                "ditolak",
+            }
+        ),
+    ),
+    (
+        "comparison",
+        frozenset(
+            {
+                "above",
+                "exceed",
+                "exceeded",
+                "exceeding",
+                "greater",
+                "maximum",
+                "maksimum",
+                "maksimal",
+                "tertinggi",
+                "melebihi",
+            }
+        ),
+        frozenset(
+            {
+                "below",
+                "minimum",
+                "minimal",
+                "terendah",
+            }
+        ),
+    ),
+    (
+        "temporal",
+        frozenset({"before", "prior", "earlier", "sebelum", "sebelumnya"}),
+        frozenset({"after", "later", "sesudah", "setelah", "setelahnya"}),
+    ),
+    (
+        "inclusion",
+        frozenset(
+            {
+                "include",
+                "included",
+                "including",
+                "contain",
+                "contained",
+                "containing",
+                "mencakup",
+                "termasuk",
+            }
+        ),
+        frozenset(
+            {
+                "exclude",
+                "excluded",
+                "excluding",
+                "omit",
+                "omitted",
+                "omitting",
+                "mengecualikan",
+                "kecuali",
+            }
+        ),
+    ),
+    (
+        "safety",
+        frozenset({"safe", "safely", "benign", "harmless", "aman", "sehat"}),
+        frozenset({"unsafe", "dangerous", "harmful", "toxic", "hazardous", "berbahaya", "beracun"}),
+    ),
+    (
+        "state",
+        frozenset({"true", "valid", "public", "online", "benar", "publik"}),
+        frozenset({"false", "invalid", "private", "offline", "salah", "privat"}),
+    ),
+)
+
+_ANTONYM_TOKEN_TO_AXIS: dict[str, tuple[str, int]] = {}
+for _axis_name, _pos_words, _neg_words in _ANTONYM_AXES:
+    for _w in _pos_words:
+        _ANTONYM_TOKEN_TO_AXIS[_w] = (_axis_name, 1)
+    for _w in _neg_words:
+        _ANTONYM_TOKEN_TO_AXIS[_w] = (_axis_name, -1)
+
+_ALL_ANTONYM_TOKENS: frozenset[str] = frozenset(_ANTONYM_TOKEN_TO_AXIS.keys())
+
 _STOPWORDS: frozenset[str] = frozenset(
     {
         "a",
@@ -127,6 +370,10 @@ _NON_PLURAL_US: frozenset[str] = frozenset(
         "corpus",
         "focus",
         "genus",
+        "harus",
+        "kasus",
+        "khusus",
+        "lulus",
         "minus",
         "nexus",
         "plus",
@@ -143,7 +390,7 @@ def _normalize_token(token: str) -> str:
     if (
         len(token) >= 4
         and token.endswith("s")
-        and not token.endswith(("ss", "is"))
+        and not token.endswith(("ss", "is", "ous"))
         and token not in _NON_PLURAL_US
     ):
         return token[:-1]
@@ -337,6 +584,155 @@ def detect_negation_flip(
     return False
 
 
+def _extract_antonym_axes(text: str) -> dict[str, int]:
+    """Return active unambiguous antonym axes (+1 or -1) present in text.
+
+    If a clause contains tokens from both sides of the same axis (e.g., a range
+    or dual-sided comparison like 'low to high' or 'increase or decrease'), that
+    axis is omitted so neutral range descriptions never trigger false positives.
+    """
+    cleaned = _normalize_contractions(_CITATION_PATTERN.sub(" ", text)).lower()
+    seen_sides: dict[str, set[int]] = {}
+    for raw_tok in _WORD_PATTERN.findall(cleaned):
+        tok = _normalize_token(raw_tok)
+        entry = _ANTONYM_TOKEN_TO_AXIS.get(tok)
+        if entry is None:
+            continue
+        axis, side = entry
+        seen_sides.setdefault(axis, set()).add(side)
+    return {axis: next(iter(sides)) for axis, sides in seen_sides.items() if len(sides) == 1}
+
+
+def _antonym_topic_tokens(text: str) -> set[str]:
+    """Extract topic tokens excluding negation and antonym cues for stable clause alignment."""
+    cleaned = _normalize_contractions(_CITATION_PATTERN.sub(" ", text)).lower()
+    return {
+        tok
+        for raw_tok in _WORD_PATTERN.findall(cleaned)
+        if len(raw_tok) > 1
+        and raw_tok not in _STOPWORDS
+        and raw_tok not in _NEGATION_TOKENS
+        and (tok := _normalize_token(raw_tok)) not in _ALL_ANTONYM_TOKENS
+    }
+
+
+_TEMPORAL_MARKERS: frozenset[str] = frozenset(
+    {"before", "prior", "after", "sebelum", "sesudah", "setelah"}
+)
+
+
+def _temporal_object_tokens(text: str) -> set[str]:
+    """Extract normalized content tokens immediately following a temporal preposition.
+
+    In a sequence A -> X -> B, 'X happens after A' and 'X happens before B' are both
+    true. Requiring the post-preposition object to overlap prevents false positives
+    across different timeline landmarks while still catching direct inversions such
+    as 'before inference' vs 'after inference'.
+    """
+    cleaned = _normalize_contractions(_CITATION_PATTERN.sub(" ", text)).lower()
+    raw_tokens = _WORD_PATTERN.findall(cleaned)
+    objects: set[str] = set()
+    for idx, raw_tok in enumerate(raw_tokens):
+        if raw_tok not in _TEMPORAL_MARKERS:
+            continue
+        collected = 0
+        for nxt in raw_tokens[idx + 1 : idx + 5]:
+            if nxt in _STOPWORDS or len(nxt) <= 1:
+                continue
+            objects.add(_normalize_token(nxt))
+            collected += 1
+            if collected >= 2:
+                break
+    return objects
+
+
+def detect_antonym_contradiction(
+    claim: str,
+    cited_chunks: list[DocumentChunk],
+    *,
+    min_topic_overlap: float = 0.45,
+) -> bool:
+    """Detect clause-level bilingual (EN/ID) antonym and directional contradictions.
+
+    Flags a claim clause when it aligns strongly on non-antonym topic tokens
+    (>= min_topic_overlap and >= 2 shared topic tokens) with a cited source
+    clause/sentence of the SAME negation polarity that asserts the opposite side
+    of an unambiguous antonym axis (e.g., increase vs decrease, allow vs deny,
+    required vs optional, before vs after on the same event, naik vs turun,
+    wajib vs opsional), and no equally strong aligned source clause matches the
+    claim's side.
+    """
+    if not cited_chunks:
+        return False
+
+    source_units: list[tuple[set[str], dict[str, int], bool, set[str]]] = []
+    for chunk in cited_chunks:
+        for sentence in split_claims(chunk.text):
+            clauses = [seg.strip() for seg in _CLAUSE_SPLIT.split(sentence) if seg.strip()]
+            units = clauses if clauses else [sentence]
+            for unit in units:
+                axes = _extract_antonym_axes(unit)
+                if axes:
+                    source_units.append(
+                        (
+                            _antonym_topic_tokens(unit),
+                            axes,
+                            has_negation(unit),
+                            _temporal_object_tokens(unit),
+                        )
+                    )
+
+    if not source_units:
+        return False
+
+    claim_clauses = [seg.strip() for seg in _CLAUSE_SPLIT.split(claim) if seg.strip()]
+    if not claim_clauses:
+        claim_clauses = [claim]
+
+    for sub_claim in claim_clauses:
+        claim_axes = _extract_antonym_axes(sub_claim)
+        if not claim_axes:
+            continue
+        claim_topic = _antonym_topic_tokens(sub_claim)
+        if len(claim_topic) < 2:
+            continue
+        claim_neg = has_negation(sub_claim)
+        claim_temp_objs = _temporal_object_tokens(sub_claim)
+
+        for axis, claim_side in claim_axes.items():
+            best_same = 0.0
+            best_opposite = 0.0
+            for src_topic, src_axes, src_neg, src_temp_objs in source_units:
+                if src_neg != claim_neg:
+                    continue
+                src_side = src_axes.get(axis)
+                if src_side is None:
+                    continue
+                shared = len(claim_topic & src_topic)
+                if shared < 2:
+                    continue
+                if (
+                    axis == "temporal"
+                    and src_side != claim_side
+                    and not (
+                        claim_temp_objs and src_temp_objs and (claim_temp_objs & src_temp_objs)
+                    )
+                ):
+                    continue
+                overlap = shared / len(claim_topic)
+                if src_side == claim_side:
+                    best_same = max(best_same, overlap)
+                else:
+                    best_opposite = max(best_opposite, overlap)
+
+            if best_same >= min_topic_overlap and best_same >= best_opposite - 0.05:
+                continue
+            if best_opposite >= min_topic_overlap and best_opposite > best_same:
+                return True
+
+    return False
+
+
 def split_claims(answer: str) -> list[str]:
     """Split an answer into non-empty sentence-level claims."""
     parts = [segment.strip() for segment in _SENTENCE_SPLIT.split(answer.strip())]
@@ -407,11 +803,24 @@ def verify_claim(
     if negation_flipped:
         findings.append("negation_mismatch")
 
+    antonym_flipped = (
+        valid_citations
+        and not negation_flipped
+        and detect_antonym_contradiction(
+            claim,
+            cited_chunks,
+            min_topic_overlap=min_overlap,
+        )
+    )
+    if antonym_flipped:
+        findings.append("antonym_contradiction")
+
     grounded = (
         valid_citations
         and overlap >= min_overlap
         and not ungrounded_numbers
         and not negation_flipped
+        and not antonym_flipped
     )
     return ClaimVerification(
         claim=claim,

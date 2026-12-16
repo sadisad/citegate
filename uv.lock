@@ -80,8 +80,8 @@ wheels = [
 ]
 
 [[package]]
-name = "citegate"
-version = "0.1.0"
+name = "citegate-eval"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic" },
