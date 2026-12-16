@@ -167,7 +167,7 @@ PYTHONPATH=src uv run pytest --cov=citegate --cov-fail-under=85 --cov-report=ter
 
 ## Limitations
 
-- Deterministic lexical and numeric checks catch missing citations, hallucinated chunk IDs, ungrounded figures, and off-topic claims cheaply and reproducibly, but they do not detect subtle semantic negation flips when every word also appears in the source chunk. Combine CiteGate's deterministic gates with targeted human review on high-stakes domains.
+- Deterministic lexical, numeric, and clause-level negation checks catch missing citations, hallucinated chunk IDs, ungrounded figures, off-topic claims, and explicit EN/ID negation flips (`not`/`never`/`without`/`tidak`/`bukan`/`tanpa`) cheaply and reproducibly, while lexical antonym substitutions without negation markers (such as `increase` vs `decrease`) remain outside model-free scope. Combine CiteGate's deterministic gates with targeted human review on high-stakes domains.
 
 ## License
 
